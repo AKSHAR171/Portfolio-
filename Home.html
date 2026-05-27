@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevShare - Realtime Code</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Base & Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0d1117; /* Sleek GitHub Dark background */
+            color: #c9d1d9;
+            font-family: 'Poppins', sans-serif;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .header h1 {
+            color: #58a6ff; /* Tech blue accent */
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+        
+        .header p {
+            color: #8b949e;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        /* Main Workspace Container */
+        .workspace {
+            width: 100%;
+            max-width: 800px;
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+
+        /* Labels for sections */
+        .label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #8b949e;
+            margin-bottom: 10px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Textarea (Input) */
+        textarea {
+            width: 100%;
+            height: 220px;
+            background-color: #010409;
+            color: #e6edf3;
+            font-family: 'Fira Code', monospace; /* Professional coding font */
+            font-size: 14px;
+            padding: 15px;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        /* Glowing effect when typing */
+        textarea:focus {
+            border-color: #58a6ff;
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.2);
+        }
+
+        /* Buttons Container */
+        .controls {
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        /* Base Button Styles */
+        button {
+            padding: 10px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-send {
+            background-color: #238636; /* Success Green */
+            color: #ffffff;
+        }
+
+        .btn-send:hover {
+            background-color: #2ea043;
+            transform: translateY(-2px); /* Slight lift effect */
+        }
+
+        .btn-copy {
+            background-color: #21262d;
+            color: #c9d1d9;
+            border: 1px solid #363b42;
+        }
+
+        .btn-copy:hover {
+            background-color: #30363d;
+            border-color: #8b949e;
+            transform: translateY(-2px);
+        }
+
+        /* Output Area */
+        #output {
+            width: 100%;
+            min-height: 150px;
+            background-color: #010409;
+            color: #a5d6ff; /* Light blue code text */
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            padding: 15px;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Code Share powered by Akshar</h1>
+        <p>Real-Time Code Collaboration</p>
+    </div>
+
+    <div class="workspace">
+        <span class="label">Write Code</span>
+        <textarea id="code" placeholder="Write or paste your code here..." spellcheck="false"></textarea>
+        
+        <div class="controls">
+            <button class="btn-copy" onclick="copyCode()">Copy Output</button>
+            <button class="btn-send" onclick="sendCode()">Send Code</button>
+        </div>
+
+        <span class="label">Live Output</span>
+        <div id="output">Waiting for incoming code...</div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCS4sr86NJqC585Y9GwPW79NCUsZwlck-Y",
+            authDomain: "code-share-bcdf8.firebaseapp.com",
+            databaseURL: "https://code-share-bcdf8-default-rtdb.firebaseio.com",
+            projectId: "code-share-bcdf8",
+            storageBucket: "code-share-bcdf8.firebasestorage.app",
+            messagingSenderId: "577563874101",
+            appId: "1:577563874101:web:eedf0b1b75c2f8b42eb27c"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        window.sendCode = function () {
+            let code = document.getElementById("code").value;
+            set(ref(db, "sharedCode"), {
+                text: code
+            });
+            
+            // Professional touch: Button text changes instead of an annoying popup alert
+            const btn = document.querySelector('.btn-send');
+            const originalText = btn.innerText;
+            btn.innerText = "Sent!";
+            setTimeout(() => btn.innerText = originalText, 2000);
+        }
+
+        onValue(ref(db, "sharedCode"), (snapshot) => {
+            const data = snapshot.val();
+            if(data && data.text){
+                document.getElementById("output").innerText = data.text;
+            }
+        });
+
+        window.copyCode = function () {
+            let text = document.getElementById("output").innerText;
+            if(!text || text === "Waiting for incoming code...") return;
+            
+            navigator.clipboard.writeText(text);
+            
+            // Professional touch: Button text changes
+            const btn = document.querySelector('.btn-copy');
+            const originalText = btn.innerText;
+            btn.innerText = "Copied!";
+            setTimeout(() => btn.innerText = originalText, 2000);
+        }
+    </script>
+</body>
+</html>
